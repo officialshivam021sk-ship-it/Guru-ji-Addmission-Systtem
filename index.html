@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guru Ji Vidyalaya - Student Form Management System</title>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0b192c;
+            color: #fff;
+        }
+        
+        .top-navbar {
+            background: linear-gradient(135deg, #1e3e62, #000000);
+            color: white;
+            padding: 25px;
+            text-align: center;
+            border-bottom: 4px solid #f39c12;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        .top-navbar h1 {
+            margin: 0;
+            font-size: 2.4rem;
+            color: #f1c40f;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        .top-navbar h2 {
+            margin: 5px 0 0 0;
+            font-size: 1.2rem;
+            font-weight: 400;
+            color: #cbd5e1;
+        }
+
+        .main-container {
+            max-width: 1300px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        .landing-wrapper {
+            display: flex;
+            background: rgba(30, 62, 98, 0.5);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .landing-left {
+            flex: 1;
+            padding: 50px;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1546410531-bb4caa6b424d?q=80&w=1000') center/cover;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .landing-right {
+            flex: 1;
+            padding: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            background: #15253e;
+        }
+        .portal-btn {
+            width: 80%;
+            padding: 15px 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            transition: all 0.3s;
+        }
+        .btn-admin-login { background: #dc3545; }
+        .btn-teacher-login { background: #007bff; }
+        .portal-btn:hover { transform: scale(1.03); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+
+        .class-selection-card {
+            background: #15253e;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+            text-align: center;
+            border: 1px solid #1e3e62;
+        }
+        .class-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 20px;
+            margin: 35px 0;
+        }
+        .class-box {
+            background: #1e3e62;
+            padding: 25px 15px;
+            text-align: center;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #fff;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        .class-box:hover {
+            border-color: #f1c40f;
+            background: #254d7a;
+            transform: translateY(-3px);
+        }
+
+        .login-box {
+            max-width: 450px;
+            margin: 0 auto;
+            background: #15253e;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+            text-align: center;
+            border: 1px solid #1e3e62;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #1e3e62;
+            border-radius: 6px;
+            background: #0b192c;
+            color: white;
+            font-size: 1rem;
+        }
+        .form-group input:focus, .form-group textarea:focus { border-color: #007bff; outline: none; }
+        
+        .panel-layout {
+            background: #fff;
+            color: #333;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .panel-header {
+            background: #6f42c1;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .panel-header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .logout-link {
+            background: #dc3545;
+            color: white;
+            padding: 6px 15px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .logout-link:hover {
+            background: #bd2130;
+        }
+        .panel-body { padding: 30px; }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .form-grid .form-group label { color: #333; font-weight: bold; }
+        .form-grid .form-group input, .form-grid .form-group select, .form-grid .form-group textarea {
+            background: #f8f9fa;
+            color: #333;
+            border: 1px solid #ccc;
+        }
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .btn-action {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .btn-submit { background-color: #28a745; color: white; }
+        .btn-back { background-color: #6c757d; color: white; margin-top: 15px; }
+
+        .features-footer {
+            background-color: #121212;
+            color: #aaa;
+            padding: 20px;
+            text-align: center;
+            margin-top: 60px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-navbar">
+        <h1>GURU JI UCHCHATAR MADHYAMIK VIDYALAYA</h1>
+        <h2>Student Form Management System</h2>
+    </div>
+
+    <div class="main-container">
+        
+        <div id="homeScreen" class="screen active">
+            <div class="landing-wrapper">
+                <div class="landing-left">
+                    <h2 style="font-size: 2rem; margin: 0; color: #f1c40f;">Welcome to</h2>
+                    <h1 style="font-size: 2.5rem; margin: 5px 0 20px 0;">Student Form Management System</h1>
+                    <p style="color: #cbd5e1; font-size: 1.1rem; line-height: 1.6;">Manage Student Forms, Verification & Records efficiently in one place with secure role-based access.</p>
+                </div>
+                <div class="landing-right">
+                    <button class="portal-btn btn-admin-login">
+                        <span>👤</span> Admin Login
+                    </button>
+                    <button class="portal-btn btn-teacher-login" onclick="showScreen('teacherClassScreen')">
+                        <span>📋</span> Teacher Login
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="teacherClassScreen" class="screen">
+            <div class="class-selection-card">
+                <h2 style="margin-top: 0; color: #f1c40f;">Teacher - Class Selection</h2>
+                <p style="color: #cbd5e1;">Choose your class to continue</p>
+                
+                <div class="class-grid">
+                    <div class="class-box" onclick="selectClass('Nursery')">👶 Nursery</div>
+                    <div class="class-box" onclick="selectClass('LKG')">✨ LKG</div>
+                    <div class="class-box" onclick="selectClass('UKG')">🚀 UKG</div>
+                    <div class="class-box" onclick="selectClass('1st')">🎒 1st</div>
+                    <div class="class-box" onclick="selectClass('2nd')">📚 2nd</div>
+                    <div class="class-box" onclick="selectClass('3rd')">✏️ 3rd</div>
+                    <div class="class-box" onclick="selectClass('4th')">📝 4th</div>
+                    <div class="class-box" onclick="selectClass('5th')">🎯 5th</div>
+                    <div class="class-box" onclick="selectClass('6th')">🧠 6th</div>
+                    <div class="class-box" onclick="selectClass('7th')">🔬 7th</div>
+                    <div class="class-box" onclick="selectClass('8th')">🎓 8th</div>
+                </div>
+                <button class="btn-action btn-back" onclick="showScreen('homeScreen')">← Back to Home</button>
+            </div>
+        </div>
+
+        <div id="teacherLoginScreen" class="screen">
+            <div class="login-box">
+                <div style="font-size: 3rem; margin-bottom: 10px;">🔐</div>
+                <h2 style="margin-top:0; color:#007bff;">Portal Login</h2>
+                <p style="color: #cbd5e1;"><span id="selectedClassLabel" style="color:#f1c40f; font-weight:bold;">5th</span></p>
+                
+                <div class="form-group">
+                    <label>User ID</label>
+                    <input type="text" placeholder="Enter User ID" id="teacherUser">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" placeholder="Enter Password" id="teacherPass">
+                </div>
+                
+                <button class="portal-btn btn-teacher-login" style="width:100%; margin-top:10px;" onclick="handleTeacherLogin()">Login</button>
+                <button id="loginCancelBtn" class="btn-action btn-back" style="width:100%;" onclick="showScreen('teacherClassScreen')">← Back</button>
+            </div>
+        </div>
+
+        <div id="teacherPanelScreen" class="screen">
+            <div class="panel-layout">
+                <div class="panel-header">
+                    <h3 style="margin:0; font-size:1.4rem;">Teacher - Form Fill (Student Form)</h3>
+                    <div class="panel-header-right">
+                        <span style="background: rgba(255,255,255,0.2); padding: 5px 15px; border-radius: 20px; font-weight:bold; font-size:0.9rem;">Class: <span id="panelClassLabel">5th</span></span>
+                        <a class="logout-link" onclick="logout()">Logout ↩</a>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <h2 style="margin-top: 0; font-size: 1.5rem; color:#6f42c1; border-bottom: 2px solid #6f42c1; padding-bottom: 8px; margin-bottom: 20px;">Admission & Student Details</h2>
+                    
+                    <form id="studentDataForm">
+                        <div class="form-grid">
+                            
+                            <div class="form-group">
+                                <label>Student Name *</label>
+                                <input type="text" placeholder="Enter full name" id="field_name" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Father's Name *</label>
+                                <input type="text" placeholder="Enter father's name" id="field_father" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Mother's Name *</label>
+                                <input type="text" placeholder="Enter mother's name" id="field_mother" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Date of Birth *</label>
+                                <input type="date" id="field_dob" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Gender *</label>
+                                <select id="field_gender" required>
+                                    <option value="">Select Gender</option>
+                                    <option>Male</option>
+                                    <option>Female</option>
+                                    <option>Other</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Mobile Number *</label>
+                                <input type="tel" placeholder="Enter 10-digit mobile number" id="field_mobile" pattern="[0-9]{10}" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Admission Number *</label>
+                                <input type="text" placeholder="Enter Admission No." id="field_adminNo" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Admission Date *</label>
+                                <input type="date" id="field_adminDate" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Aadhaar Card Number *</label>
+                                <input type="text" placeholder="Enter 12-digit Aadhaar" id="field_aadhaar" pattern="[0-9]{12}" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>PEN No. (Optional)</label>
+                                <input type="text" placeholder="Enter PEN Number (If available)" id="field_pen">
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label>Full Address *</label>
+                                <textarea rows="3" placeholder="Enter complete residential address" id="field_address" required></textarea>
+                            </div>
+
+                        </div>
+
+                        <div style="margin-top: 30px; display:flex; gap:15px; justify-content: flex-end;">
+                            <button type="button" id="formCancelBtn" class="btn-action" style="background:#6c757d; color:white;" onclick="logout()">Cancel</button>
+                            <button type="submit" class="btn-action btn-submit">Submit Form</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="features-footer">
+        <p>© 2026 Guru Ji Uchchatar Madhyamik Vidyalaya. Designed for easy data entry.</p>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
